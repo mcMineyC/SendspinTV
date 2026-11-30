@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to attach the build to a release when a v* tag is pushed
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache the iOS SDK
+        id: sdk
+        uses: actions/cache@v4
+        with:
+          path: vendor/sdk
+          key: sdk-${{ hashFiles('tools/setup-sdk.sh') }}
+
+      - name: Fetch and patch the iOS SDK
+        if: steps.sdk.outputs.cache-hit != 'true'
+        run: tools/setup-sdk.sh
+
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Build
+        run: make
+
+      # A tarball keeps the executable bit, which a plain artifact zip would drop.
+      - name: Package
+        run: tar -C build -czf SendspinTV.frappliance.tar.gz SendspinTV.frappliance
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SendspinTV.frappliance
+          path: SendspinTV.frappliance.tar.gz
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" SendspinTV.frappliance.tar.gz --clobber

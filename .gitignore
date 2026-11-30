@@ -1,0 +1,10 @@
+.DS_Store
+build/
+.venv/
+
+# Apple SDK: recreated by tools/setup-sdk.sh, not redistributed here
+vendor/sdk
+vendor/sdk-dl/
+
+# Downloaded builds unpacked for tools/install.sh
+dl/
