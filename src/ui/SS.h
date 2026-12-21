@@ -90,8 +90,14 @@ SSScreen *SSTopScreen(void);                          // nil when another app is
 @interface SSHome : SSScreen
 @end
 
-@interface SSNowPlaying : SSScreen
+// FRKit's Now Playing screen, which shows any app's source. -init shows whatever is playing on the box;
+// -initWithSource:SSMediaIdentifier() shows this player.
+@interface SSNowPlaying : FRKNowPlaying
 @end
+
+// This player as a source in FRKit's system-wide now playing (FRKMediaCenter).
+void SSMediaStart(void);
+NSString *SSMediaIdentifier(void);
 
 @interface SSPairScreen : SSScreen
 @end

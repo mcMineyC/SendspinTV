@@ -76,7 +76,7 @@ static void SSExitApp(SSScreen *from) {
     } else if (first && [SSService shared].state.isPlaying) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{
             SSHome *h = me;
-            if ([h ssAlive] && SSTopScreen() == h) [h ssPush:[[SSNowPlaying alloc] init]];
+            if ([h ssAlive] && SSTopScreen() == h) [h showNowPlaying];
         });
     }
 }
@@ -154,9 +154,11 @@ static void SSExitApp(SSScreen *from) {
     SSStore *st = [SSStore shared];
     SSNowState *s = [SSService shared].state;
     NSMutableArray *items = [NSMutableArray array];
-    NSString *np = s.metadata[@"title"];
-    [items addObject:[SSMenuItem title:@"Now Playing" value:s.isPlaying ? (np.length ? np : @"Playing") : @"Nothing" action:^{
-        [me ssPush:[[SSNowPlaying alloc] init]];
+    // This player, or else what another app is playing.
+    FRKMediaSession *now = s.isPlaying ? [FRKMediaCenter session:SSMediaIdentifier()] : [FRKMediaCenter current];
+    NSString *np = now.status.info.title;
+    [items addObject:[SSMenuItem title:@"Now Playing" value:now.active ? (np.length ? np : @"Playing") : @"Nothing" action:^{
+        [me showNowPlaying];
     }]];
     [items addObject:[SSMenuItem title:@"Player Name" value:st.playerName action:^{ [me askName:NO]; }]];
     [items addObject:[SSMenuItem title:@"Volume" value:st.muted ? @"Muted" : [NSString stringWithFormat:@"%ld%%", (long)st.volume] action:^{
@@ -196,6 +198,10 @@ static void SSExitApp(SSScreen *from) {
 }
 
 // ---- actions ----
+- (void)showNowPlaying {
+    [self ssPush:[[SSNowPlaying alloc] initWithSource:[SSService shared].state.isPlaying ? SSMediaIdentifier() : nil]];
+}
+
 - (void)askName:(BOOL)firstRun {
     SSStore *st = [SSStore shared];
     NSString *title = firstRun ? @"Name this player (it appears under this name in Music Assistant)" : @"Player Name";
@@ -283,7 +289,7 @@ static void SSExitApp(SSScreen *from) {
             }
             return YES;
         }
-        case SSKeyPlayPause: [self ssPush:[[SSNowPlaying alloc] init]]; return YES;
+        case SSKeyPlayPause: [self showNowPlaying]; return YES;
         case SSKeyMenu: SSExitApp(self); return YES;
         default: return NO;
     }

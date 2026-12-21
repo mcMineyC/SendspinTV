@@ -23,12 +23,26 @@ CFLAGS   := -target $(TARGET) -isysroot $(SDK) -Os -g $(WARN) -Isrc/core -Isrc/u
 # Linked without -fobjc-arc on purpose: the driver would demand libarclite, which iOS 8 doesn't need.
 LDFLAGS  := -target $(TARGET) -isysroot $(SDK) -bundle -undefined dynamic_lookup \
             -framework Foundation -framework UIKit -framework AVFoundation -framework AudioToolbox \
-            -framework QuartzCore -framework CoreGraphics -framework CoreImage -Wl,-w
+            -framework QuartzCore -framework CoreGraphics -framework CoreImage \
+            -framework CoreMedia -framework CoreVideo -Wl,-w
 ATV      := tools/atv.sh $(IP)
 DEST     := /Applications/AppleTV.app/Appliances/$(NAME).frappliance
 PY       ?= python3
 
+# The reusable toolkit (the FRKit submodule): BackRow plumbing and the system-wide Now Playing.
+# If FRKit/ is empty: git submodule update --init FRKit
+FRK_DIR  := FRKit
+all:
+include $(FRK_DIR)/framework.mk
+FRK_CFLAGS += -fobjc-arc
+CFLAGS   += -I$(FRK_DIR)
+OBJS     += $(FRK_OBJS)
+HEADERS  += $(FRK_HDRS)
+
 all: $(BUNDLE)
+
+$(FRK_DIR)/framework.mk:
+	@echo "FRKit missing: run git submodule update --init FRKit"; exit 1
 
 $(SDK):
 	@echo "SDK missing: run tools/setup-sdk.sh first"; exit 1

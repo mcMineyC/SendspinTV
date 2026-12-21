@@ -68,13 +68,7 @@
     // Give the display a moment after waking before pushing a screen.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((wake ? 0.6 : 0) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         @try {
-            BRControllerStack *stack = SSStack();
-            id top = [stack peekController];
-            if ([top isKindOfClass:[SSNowPlaying class]]) return;
-            // One Now Playing at a time: drop one left further down the stack.
-            for (id c in [[stack controllers] copy]) if ([c isKindOfClass:[SSNowPlaying class]]) [stack removeController:c];
-            SSLog(@"presenter: showing Now Playing over %@", [top class]);
-            [stack pushController:[[SSNowPlaying alloc] init]];
+            [SSNowPlaying frkPresentSource:SSMediaIdentifier()];
         } @catch (NSException *e) {
             SSLog(@"presenter: push failed: %@ %@", e, e.callStackSymbols);
         }
@@ -92,7 +86,8 @@
         }
         if (!playing) return;
         [BRC(BRBackgroundTaskManager) holdOffBackgroundTasks];
-        if ([SSTopScreen() isKindOfClass:[SSNowPlaying class]]) [[BRC(ATVScreenSaverManager) singleton] _updateActivity:nil];
+        // By selector: the Now Playing screen in front may be another app's copy.
+        if ([[SSStack() peekController] respondsToSelector:@selector(frkShowSource:)]) [[BRC(ATVScreenSaverManager) singleton] _updateActivity:nil];
     } @catch (NSException *e) {
         SSLog(@"presenter: keep-awake failed: %@", e);
     }

@@ -285,11 +285,14 @@ static OSStatus SSRender(void *ref, AudioUnitRenderActionFlags *flags, const Aud
     [self stopNow];
     if (channels < 1 || channels > SS_MAX_CH) return NO;
 #if TARGET_OS_IPHONE
-    NSError *e = nil;
-    AVAudioSession *session = [AVAudioSession sharedInstance];
-    [session setCategory:AVAudioSessionCategoryPlayback error:&e];
-    [session setActive:YES error:&e];
-    if (e) SSLog(@"audio: session: %@", e);
+    if (self.sessionBlock) self.sessionBlock(YES);
+    else {
+        NSError *e = nil;
+        AVAudioSession *session = [AVAudioSession sharedInstance];
+        [session setCategory:AVAudioSessionCategoryPlayback error:&e];
+        [session setActive:YES error:&e];
+        if (e) SSLog(@"audio: session: %@", e);
+    }
 #endif
     AudioComponentDescription d = {0};
     d.componentType = kAudioUnitType_Output;
@@ -300,7 +303,13 @@ static OSStatus SSRender(void *ref, AudioUnitRenderActionFlags *flags, const Aud
 #endif
     d.componentManufacturer = kAudioUnitManufacturer_Apple;
     AudioComponent comp = AudioComponentFindNext(NULL, &d);
-    if (!comp || AudioComponentInstanceNew(comp, &_unit) != noErr) { SSLog(@"audio: no output unit"); return NO; }
+    if (!comp || AudioComponentInstanceNew(comp, &_unit) != noErr) {
+        SSLog(@"audio: no output unit");
+#if TARGET_OS_IPHONE
+        if (self.sessionBlock) self.sessionBlock(NO);
+#endif
+        return NO;
+    }
 
     AudioStreamBasicDescription f = {0};
     f.mSampleRate = rate;
@@ -316,8 +325,7 @@ static OSStatus SSRender(void *ref, AudioUnitRenderActionFlags *flags, const Aud
     if (st == noErr) st = AudioUnitInitialize(_unit);
     if (st != noErr) {
         SSLog(@"audio: unit setup failed (%d)", (int)st);
-        AudioComponentInstanceDispose(_unit);
-        _unit = NULL;
+        [self stopNow];                      // also lets go of the audio session
         return NO;
     }
     double latency = 0;
@@ -358,7 +366,8 @@ static OSStatus SSRender(void *ref, AudioUnitRenderActionFlags *flags, const Aud
         _unit = NULL;
         SSLog(@"audio: stopped");
 #if TARGET_OS_IPHONE
-        [[AVAudioSession sharedInstance] setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:NULL];
+        if (self.sessionBlock) self.sessionBlock(NO);
+        else [[AVAudioSession sharedInstance] setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:NULL];
 #endif
     }
     _running = NO;

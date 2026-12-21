@@ -33,6 +33,10 @@ typedef struct {
 - (void)stopNow;
 @property (nonatomic, readonly) BOOL running;
 
+// Activates or releases the app's audio session (called on the control queue). nil: SSAudio does it itself.
+// The Apple TV UI sets it, because the session is shared with other apps' audio.
+@property (copy) void (^sessionBlock)(BOOL active);
+
 // Network queue only.
 - (void)enqueuePCM:(const void *)pcm bytes:(size_t)len timestamp:(int64_t)serverUs;
 - (void)clear;                         // stream/clear: drop everything queued

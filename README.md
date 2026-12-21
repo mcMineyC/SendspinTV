@@ -18,6 +18,10 @@ when it starts, the player runs in the background from boot. You don't have to o
   source (server and group), and this speaker's volume. Colors follow the server's color role.
 - **Remote:** play/pause, previous/next and seek control the group through the server, and Up/Down set this
   speaker's volume.
+- **System-wide Now Playing:** the player shares what it plays with the other apps on the box that are built on
+  [FRKit](https://github.com/mcMineyC/FRKit) (JellyfinTV), and can show and control theirs. Hold Select on Now Playing,
+  then **Sources**. Sources play together unless you turn off **Play Several Sources at Once** there; then starting one
+  pauses the others. For Sendspin that pauses the whole group.
 - **Synchronized playback:** the Sendspin clock filter plus sample-accurate scheduling on the RemoteIO audio
   unit. The scheduler keeps playback within about 0.1 ms of the server's timeline, against the spec's 1 ms
   limit, by dropping or repeating single samples.
@@ -37,6 +41,7 @@ when it starts, the player runs in the background from boot. You don't have to o
 From source, on a Mac with the Xcode Command Line Tools and `ldid` (`brew install ldid`):
 
 ```
+git submodule update --init FRKit  # once: the UI toolkit
 tools/setup-sdk.sh               # once: fetches and patches the iOS 9.3 SDK into vendor/sdk
 make                             # builds build/SendspinTV.frappliance
 make install IP=<apple-tv-ip>    # copies it over, sets the icon, restarts the Apple TV UI
@@ -71,6 +76,7 @@ You can leave the app at any time. Music keeps playing, and the player keeps lis
 | Now Playing | Select or Play/Pause | Pause / play the group |
 | Now Playing | Left / Right | Previous / next track. Hold to seek; the jump is sent on release. |
 | Now Playing | Up / Down | This Apple TV's volume ±5 |
+| Now Playing | Hold Select | Options: every source that is playing on this Apple TV |
 | Now Playing | Menu | Back (the music keeps playing) |
 | Volume / Audio Delay | Left/Right, Up/Down | Small / big steps; Select or Menu when done |
 | Keyboard | Play/Pause | Done (the Remote app and Bluetooth keyboards can type too) |
@@ -105,10 +111,12 @@ src/core/            portable C / Foundation, also built for the Mac test harnes
   SSService.m        mDNS, sessions, handshake and re-handshake, admission between servers, clock sync,
                      player / controller / metadata / artwork / color roles, Pairing PSK
   SSStore.m          identity key, pairing PSK and records, settings (JSON, mode 0600)
+FRKit/               submodule: Now Playing, the now-playing registry, runtime and debug channel
 src/ui/              BackRow appliance (main thread)
-  SSRuntime.m        re-parenting onto BackRow, boot-loop guard, starting the player at boot
+  SSRuntime.m        starts FRKit (BackRow plumbing, boot-loop guard) and the player at boot
   SSPresenter.m      wakes the box and opens Now Playing when playback arrives; keeps it awake while playing
-  SSHome.m, SSNowPlaying.m, SSPairScreen.m, SSUI.m (base screen, rows, menu, keyboard, stepper)
+  SSNowPlaying.m     publishes the player to FRKit's FRKMediaCenter; FRKit's Now Playing screen shows it
+  SSHome.m, SSPairScreen.m, SSUI.m (base screen, rows, menu, keyboard, stepper)
 ```
 
 Protocol notes:

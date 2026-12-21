@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fetch FRKit
+        run: git submodule update --init --depth 1 FRKit
+
       - name: Cache the iOS SDK
         id: sdk
         uses: actions/cache@v4
