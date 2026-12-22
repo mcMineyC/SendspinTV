@@ -2,7 +2,7 @@
 // apps on the box show and control it, and FRKit's screen for it (FRKNowPlaying).
 //
 // Remote: Select or Play/Pause plays/pauses the group, Left/Right go to the previous/next track (hold to seek),
-// Up/Down change this Apple TV's volume, holding Select opens the options, Menu goes back while the music keeps
+// Up/Down change this Apple TV's volume, holding Play/Pause opens the options, Menu goes back while the music keeps
 // playing.
 
 #import "SS.h"
