@@ -1,0 +1,6 @@
+#!/bin/sh
+# Settings and accounts in /var/mobile stay.
+[ "$1" = remove ] || exit 0
+rm -f /var/mobile/Library/Caches/AppleTV/MainMenu/com.apple.frontrow.appliance.sendspintv@*.png
+killall AppleTV 2>/dev/null
+exit 0

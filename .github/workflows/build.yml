@@ -3,12 +3,11 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write   # to attach the build to a release when a v* tag is pushed
+  contents: read
 
 jobs:
   build:
@@ -44,11 +43,3 @@ jobs:
         with:
           name: SendspinTV.frappliance
           path: SendspinTV.frappliance.tar.gz
-
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" SendspinTV.frappliance.tar.gz --clobber

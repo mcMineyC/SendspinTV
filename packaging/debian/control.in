@@ -1,0 +1,11 @@
+Package: com.sendspintv
+Name: SendspinTV
+Version: @VERSION@
+Architecture: iphoneos-arm
+Section: Multimedia
+Priority: optional
+Maintainer: mcMineyC
+Depends: firmware (>= 8.0), firmware (<< 9.0)
+Installed-Size: @SIZE@
+Description: Sendspin player for the Apple TV 3
+ Makes a jailbroken Apple TV 3 a synchronized music player for Music Assistant.

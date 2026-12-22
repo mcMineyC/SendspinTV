@@ -52,9 +52,16 @@ make uninstall IP=<apple-tv-ip>
 
 If you already built JellyfinTV, its patched SDK works too: `ln -s ../JellyfinTV/vendor/sdk vendor/sdk`.
 
-`.github/workflows/build.yml` builds the same way on GitHub Actions. Each run uploads
-`SendspinTV.frappliance.tar.gz`, and `v*` tags attach it to a release. To install a download:
-`mkdir -p dl && tar -xzf SendspinTV.frappliance.tar.gz -C dl && tools/install.sh <apple-tv-ip> dl`.
+### From a release
+
+Copy `SendspinTV_<version>.deb` from the [releases](https://github.com/mcMineyC/SendspinTV/releases) to the Apple TV and
+run `dpkg -i SendspinTV_<version>.deb` there. It restarts the UI. `dpkg -r com.sendspintv` removes the app and keeps its
+settings.
+
+`.github/workflows/release.yml` builds that package when a version tag is pushed (`git tag v1.1.0 && git push origin v1.1.0`)
+and attaches it to a GitHub release; a suffix (`v1.1.0-beta1`) makes it a prerelease. `packaging/build-deb.sh 1.1.0` builds it
+locally, into `out/`. `.github/workflows/build.yml` checks every push to `main` and every pull request, and uploads
+`SendspinTV.frappliance.tar.gz` as an artifact.
 
 ## First run
 
