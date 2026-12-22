@@ -107,5 +107,4 @@ NSString *SSMediaIdentifier(void);
 @interface SSPresenter : NSObject
 + (SSPresenter *)shared;
 - (void)start;
-- (void)showNowPlaying:(BOOL)wake;
 @end

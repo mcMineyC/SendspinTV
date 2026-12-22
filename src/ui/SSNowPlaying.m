@@ -72,6 +72,12 @@ void SSMediaStart(void) {
     gSource = [[FRKMediaSource alloc] initWithKind:@"music"];
     gSource.frkStatus = ^FRKMediaStatus *{ return SSMediaStatus(); };
     gSource.frkCommand = ^(FRKMediaCommand command, double value) { SSMediaCommand(command, value); };
+    // FRKit opens Now Playing when a server starts playing here, from anywhere (the main menu, the screensaver, sleep),
+    // unless an app is open. A pause and resume within a minute doesn't count, so pausing on the phone and resuming
+    // doesn't yank the screen back after you left it.
+    gSource.frkOpensNowPlaying = YES;
+    gSource.frkReopenAfter = 60;
+    gSource.frkShouldOpen = ^BOOL{ return [SSStore shared].autoShow; };
     void (^changed)(NSNotification *) = ^(NSNotification *n) { [gSource frkChanged]; };
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     [nc addObserverForName:SSStateChanged object:nil queue:nil usingBlock:changed];

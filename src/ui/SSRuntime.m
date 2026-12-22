@@ -14,6 +14,7 @@ __attribute__((constructor)) static void SSRuntimeInit(void) {
         FRKConfig *config = [FRKConfig configWithAppName:@"SendspinTV"];
         config.displayName = @"Sendspin";       // in Now Playing, also in other apps
         config.debugPrefix = @"ss";             // Caches/ssdebug, sscmd, sssnap.jpg: what tools/drive.sh expects
+        config.makeHomeScreen = ^BRController *{ return [[SSHome alloc] init]; };    // "Open Sendspin" in Now Playing
         BOOL ok = FRKRuntimeStart(config, ^BOOL{
             BOOL all = FRK_REPARENT(SSApplianceInfo, BRApplianceInfo);
             all &= FRK_REPARENT(SSAppliance, BRBaseAppliance);

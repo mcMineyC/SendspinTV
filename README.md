@@ -21,7 +21,8 @@ when it starts, the player runs in the background from boot. You don't have to o
 - **System-wide Now Playing:** the player shares what it plays with the other apps on the box that are built on
   [FRKit](https://github.com/mcMineyC/FRKit) (JellyfinTV), and can show and control theirs. Hold Select on Now Playing,
   then **Sources**. Sources play together unless you turn off **Play Several Sources at Once** there; then starting one
-  pauses the others. For Sendspin that pauses the whole group.
+  pauses the others. For Sendspin that pauses the whole group. Now Playing doesn't open by itself while Sendspin,
+  Jellyfin or another FRKit app is open; the Sendspin screen shows the track itself.
 - **Synchronized playback:** the Sendspin clock filter plus sample-accurate scheduling on the RemoteIO audio
   unit. The scheduler keeps playback within about 0.1 ms of the server's timeline, against the spec's 1 ms
   limit, by dropping or repeating single samples.
@@ -76,7 +77,7 @@ You can leave the app at any time. Music keeps playing, and the player keeps lis
 | Now Playing | Select or Play/Pause | Pause / play the group |
 | Now Playing | Left / Right | Previous / next track. Hold to seek; the jump is sent on release. |
 | Now Playing | Up / Down | This Apple TV's volume ±5 |
-| Now Playing | Hold Select | Options: every source that is playing on this Apple TV |
+| Now Playing | Hold Select | Options: every source that is playing on this Apple TV, and **Open** the app that plays |
 | Now Playing | Menu | Back (the music keeps playing) |
 | Volume / Audio Delay | Left/Right, Up/Down | Small / big steps; Select or Menu when done |
 | Keyboard | Play/Pause | Done (the Remote app and Bluetooth keyboards can type too) |

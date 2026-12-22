@@ -26,6 +26,7 @@ static void SSExitApp(SSScreen *from) {
     UILabel *_title, *_name, *_status, *_detail, *_footer;
     UIView *_dot;
     SSRows *_rows;
+    FRKNowPlayingView *_nowPlaying;     // this player's track, while it has one
     NSArray *_items;
     NSString *_rowsSig;
     NSTimer *_tick;
@@ -52,6 +53,10 @@ static void SSExitApp(SSScreen *from) {
     _footer.frame = CGRectMake(lx, s.height - SSP(70), s.width - 2 * lx, SSP(40));
     [self.ssRoot addSubview:_footer];
 
+    _nowPlaying = [[FRKNowPlayingView alloc] initWithFrame:CGRectMake(lx, s.height - SSP(296), lw, SSP(210))];
+    _nowPlaying.frkSource = SSMediaIdentifier();
+    [self.ssRoot addSubview:_nowPlaying];
+
     CGFloat rx = SSP(640);
     _rows = [[SSRows alloc] initWithFrame:CGRectMake(rx, SSP(80), s.width - rx - SSP(80), s.height - SSP(170))];
     [self.ssRoot addSubview:_rows];
@@ -62,6 +67,7 @@ static void SSExitApp(SSScreen *from) {
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(refresh) name:SSSettingsChanged object:nil];
     [_tick invalidate];
     _tick = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(refresh) userInfo:nil repeats:YES];
+    [_nowPlaying frkStart];
     [self refresh];
     SSStore *st = [SSStore shared];
     // Pushing another screen from inside this one's push confuses BackRow's transition;
@@ -73,11 +79,6 @@ static void SSExitApp(SSScreen *from) {
             SSHome *h = me;
             if ([h ssAlive] && SSTopScreen() == h) [h askName:YES];
         });
-    } else if (first && [SSService shared].state.isPlaying) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{
-            SSHome *h = me;
-            if ([h ssAlive] && SSTopScreen() == h) [h showNowPlaying];
-        });
     }
 }
 
@@ -85,6 +86,7 @@ static void SSExitApp(SSScreen *from) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_tick invalidate];
     _tick = nil;
+    [_nowPlaying frkStop];
 }
 
 - (void)dealloc { [_tick invalidate]; [[NSNotificationCenter defaultCenter] removeObserver:self]; }
@@ -122,9 +124,7 @@ static void SSExitApp(SSScreen *from) {
         detail = [NSString stringWithFormat:@"Waiting for %@ to allow playback. Approve %@ in the server, or pair it.", s.serverName, quoted];
         dot = SSRGB(0xf5a524);
     } else if (s.isPlaying) {
-        NSString *t = s.metadata[@"title"], *a = s.metadata[@"artist"];
-        status = t.length ? [NSString stringWithFormat:@"Playing “%@”%@", t, a.length ? [@" by " stringByAppendingString:a] : @""]
-                          : @"Playing";
+        status = @"Playing";                // what is shown below
         detail = [NSString stringWithFormat:@"From %@%@", s.serverName, s.groupName.length ? [@" · " stringByAppendingString:s.groupName] : @""];
         dot = SSColorAccent;
     } else {
@@ -143,7 +143,7 @@ static void SSExitApp(SSScreen *from) {
     y += sh + SSP(14);
     _detail.text = detail;
     CGFloat dh = [_detail sizeThatFits:CGSizeMake(lw, SSP(300))].height;
-    _detail.frame = CGRectMake(lx, y, lw, MIN(dh, SSScreenSize().height - y - SSP(90)));
+    _detail.frame = CGRectMake(lx, y, lw, MIN(dh, ([_nowPlaying frkSession] ? _nowPlaying.frame.origin.y - SSP(12) : SSScreenSize().height - SSP(90)) - y));
     _footer.text = s.connected && s.streaming ? [[SSService shared] debugSummary]
                                               : [NSString stringWithFormat:@"SendspinTV %@ · port %u", SS_APP_VERSION, s.port];
     [self reloadRows];
